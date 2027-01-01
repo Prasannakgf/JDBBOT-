@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Glass - VIP Profit HUD</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Orbitron:wght@700;900&family=SF+Pro+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            background: #030712;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Fira Code', monospace;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas#matrix {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; opacity: 0.15;
+            pointer-events: none;
+        }
+
+        iframe {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: none; z-index: 1;
+        }
+
+        #overlay-wrapper {
+            position: fixed;
+            z-index: 1000;
+            width: 240px;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        /* Ultra-Compact Mini Liquid Glass Box */
+        #overlay-box {
+            position: relative;
+            z-index: 1;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            border-radius: 16px;
+            padding: 10px;
+            cursor: grab;
+            user-select: none;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 
+                0 15px 30px rgba(0, 0, 0, 0.5),
+                inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        }
+        #overlay-box:active { cursor: grabbing; }
+
+        .header-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .title-main { 
+            font-family: 'Orbitron', sans-serif; 
+            font-size: 10px; 
+            font-weight: 900; 
+            letter-spacing: 0.8px;
+            color: #38bdf8;
+        }
+
+        .clock-display {
+            font-size: 8px;
+            color: #f43f5e;
+            font-weight: 700;
+            background: rgba(244, 63, 94, 0.08);
+            border: 1px solid rgba(244, 63, 94, 0.25);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            text-align: center;
+            font-family: 'Fira Code', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        #login-section input {
+            width: 100%; 
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.12); 
+            border-radius: 8px;
+            padding: 7px; color: #94a3b8; 
+            font-size: 9px; 
+            font-family: 'Fira Code', monospace;
+            text-align: center; 
+            margin-bottom: 6px; 
+            outline: none;
+            transition: all 0.3s;
+        }
+        #login-section input:focus { 
+            border-color: #38bdf8; 
+            color: #fff;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); 
+        }
+        
+        #login-section button {
+            width: 100%; 
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+            border-radius: 8px; 
+            padding: 7px;
+            color: #fff; 
+            font-weight: 800; 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 8px; 
+            cursor: pointer; 
+            text-transform: uppercase;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.4);
+            transition: all 0.2s;
+        }
+        #login-section button:active { transform: scale(0.98); }
+
+        #pred-section { display: none; }
+
+        .signal-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 6px;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .multiplier-text { 
+            font-family: 'Orbitron', sans-serif; 
+            font-size: 20px; 
+            font-weight: 900; 
+            color: #38bdf8; 
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.6); 
+            margin: 0; 
+        }
+        .time-sub { font-size: 7px; color: #34d399; font-weight: 600; margin-top: 2px; font-family: 'Fira Code', monospace; }
+
+        .sha-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 4px;
+            margin-bottom: 6px;
+            font-size: 6px;
+            color: #38bdf8;
+            word-break: break-all;
+            text-align: center;
+        }
+
+        .pattern-tool-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 4px;
+            margin-bottom: 6px;
+        }
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 2px;
+        }
+        .pattern-dot {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5px;
+            font-weight: 800;
+        }
+        .dot-b { background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8; }
+        .dot-s { background: rgba(244, 63, 94, 0.2); border: 1px solid #f43f5e; color: #f43f5e; }
+
+        .btn-gen {
+            width: 100%;
+            background: linear-gradient(135deg, #9333ea, #7e22ce);
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+            border-radius: 8px;
+            padding: 7px; 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 7px; 
+            font-weight: 800; 
+            cursor: pointer;
+            text-transform: uppercase; 
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(147, 51, 234, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-gen:disabled { opacity: 0.4; cursor: not-allowed; background: rgba(255,255,255,0.05); box-shadow: none; }
+
+        /* ==========================================
+           iOS-Style Bottom Floating Navigation Dock 
+           ========================================== */
+        #ios-nav-dock {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(25px) saturate(200%);
+            -webkit-backdrop-filter: blur(25px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 18px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-icon-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        .nav-icon-btn:hover, .nav-icon-btn.active {
+            color: #38bdf8;
+            text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+            transform: scale(1.1);
+        }
+
+        .shake { animation: shakeAnim 0.4s ease-in-out; }
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix"></canvas>
+
+    <iframe id="gameFrame" src="https://qqwin.net/home/embedded"></iframe>
+
+    <!-- Main HUD Overlay -->
+    <div id="overlay-wrapper">
+        <div id="overlay-box">
+            <div class="header-box">
+                <div class="title-main">VIP PROFIT HUD</div>
+            </div>
+
+            <div class="clock-display" id="liveClock">TIME: --:--:--</div>
+
+            <div id="login-section">
+                <input type="password" id="passInput" placeholder="ACCESS KEY">
+                <button onclick="handleLogin()">AUTHENTICATE</button>
+            </div>
+
+            <div id="pred-section">
+                <div class="signal-card">
+                    <div class="multiplier-text" id="multDisplay">--</div>
+                    <div class="time-sub" id="timeDisplay">TIME: --:--:--</div>
+                </div>
+
+                <div class="sha-box">
+                    <span style="color: #38bdf8;">SHA256:</span> <span id="shaHash">CALCULATING...</span>
+                </div>
+
+                <div class="pattern-tool-box">
+                    <div class="pattern-grid" id="patternGrid"></div>
+                </div>
+
+                <button class="btn-gen" id="genBtn" onclick="generateSignal()">
+                    <i class="fa-solid fa-bolt"></i> GET SIGNAL
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- iOS-Style Bottom Floating Navigation Dock -->
+    <div id="ios-nav-dock">
+        <button class="nav-icon-btn active" onclick="goHome()" title="Home"><i class="fa-solid fa-house"></i></button>
+        <a href="https://t.me/nj37BDRjVAk0ZmI9" target="_blank" class="nav-icon-btn" title="Telegram"><i class="fa-brands fa-telegram"></i></a>
+        <button class="nav-icon-btn" id="toggleHudBtn" onclick="toggleHudHide()" title="Toggle HUD"><i class="fa-solid fa-eye-slash" id="toggleIcon"></i></button>
+    </div>
+
+    <script>
+        function updateLiveClock() {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = `TIME: ${now.toTimeString().split(' ')[0]}`;
+        }
+        setInterval(updateLiveClock, 1000);
+        updateLiveClock();
+
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; 
+        canvas.height = window.innerHeight;
+        const chars = "0123456789ABCDEF$>";
+        const drops = Array(Math.floor(canvas.width / 15)).fill(1);
+        
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(3, 7, 18, 0.08)"; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#38bdf8"; 
+            ctx.font = "10px monospace";
+            drops.forEach((y, i) => {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * 15, y * 15);
+                if (y * 15 > canvas.height && Math.random() > 0.985) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        setInterval(drawMatrix, 100);
+
+        async function computeSHA256(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function initPatternGrid() {
+            const grid = document.getElementById('patternGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const isBig = Math.random() > 0.48;
+                const dot = document.createElement('div');
+                dot.className = `pattern-dot ${isBig ? 'dot-b' : 'dot-s'}`;
+                dot.innerText = isBig ? 'B' : 'S';
+                grid.appendChild(dot);
+            }
+        }
+
+        function handleLogin() {
+            const val = document.getElementById('passInput').value.trim();
+            if (val === "801525") {
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('pred-section').style.display = 'block';
+                initPatternGrid();
+                generateSignal();
+            } else {
+                const box = document.getElementById('overlay-box');
+                box.classList.add('shake');
+                setTimeout(() => box.classList.remove('shake'), 400);
+            }
+        }
+
+        let countdownInterval = null;
+
+        function generateSignal() {
+            const btn = document.getElementById('genBtn');
+            const multDisplay = document.getElementById('multDisplay');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const shaDisplay = document.getElementById('shaHash');
+            
+            if (countdownInterval) clearInterval(countdownInterval);
+            
+            btn.disabled = true;
+            multDisplay.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-sm"></i>';
+            timeDisplay.innerText = 'CALCULATING...';
+            shaDisplay.innerText = 'CALCULATING...';
+
+            setTimeout(async () => {
+                const mult = (Math.random() * (2.50 - 1.50) + 1.50).toFixed(2);
+                let remainingSecs = Math.floor(Math.random() * 120) + 60; 
+                
+                const now = new Date();
+                const targetTime = new Date(now.getTime() + remainingSecs * 1000);
+                const timeString = targetTime.toTimeString().split(' ')[0];
+
+                const rawSeed = `VIP_${now.getTime()}_${mult}`;
+                const sha256Result = await computeSHA256(rawSeed);
+
+                multDisplay.innerText = mult + 'x';
+                timeDisplay.innerText = `TARGET: ${timeString}`;
+                shaDisplay.innerText = sha256Result.substring(0, 18) + '...';
+
+                initPatternGrid();
+
+                updateButtonTimer(remainingSecs, btn);
+                countdownInterval = setInterval(() => {
+                    remainingSecs--;
+                    if (remainingSecs <= 0) {
+                        clearInterval(countdownInterval);
+                        btn.disabled = false;
+                        btn.innerHTML = `<i class="fa-solid fa-bolt"></i> GET SIGNAL`;
+                    } else {
+                        updateButtonTimer(remainingSecs, btn);
+                    }
+                }, 1000);
+
+            }, 700);
+        }
+
+        function updateButtonTimer(totalSecs, btn) {
+            const mins = Math.floor(totalSecs / 60);
+            const secs = totalSecs % 60;
+            btn.innerHTML = `<i class="fa-solid fa-clock"></i> ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function goHome() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const iframe = document.getElementById('gameFrame');
+            try { iframe.contentWindow.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e) {}
+        }
+
+        let isHidden = false;
+        function toggleHudHide() {
+            isHidden = !isHidden;
+            const wrapper = document.getElementById('overlay-wrapper');
+            const toggleIcon = document.getElementById('toggleIcon');
+            if (isHidden) {
+                wrapper.style.opacity = '0';
+                wrapper.style.pointerEvents = 'none';
+                wrapper.style.transform = 'scale(0.85)';
+                toggleIcon.className = 'fa-solid fa-eye';
+            } else {
+                wrapper.style.opacity = '1';
+                wrapper.style.pointerEvents = 'auto';
+                wrapper.style.transform = 'scale(1)';
+                toggleIcon.className = 'fa-solid fa-eye-slash';
+            }
+        }
+
+        const wrapper = document.getElementById('overlay-wrapper');
+        const box = document.getElementById('overlay-box');
+        
+        function centerHud() {
+            wrapper.style.left = (window.innerWidth - wrapper.offsetWidth) / 2 + 'px';
+            wrapper.style.top = (window.innerHeight - wrapper.offsetHeight) / 2 + 'px';
+        }
+        window.onload = centerHud;
+
+        let isDragging = false, startX, startY, initialX, initialY;
+
+        box.addEventListener('mousedown', dragStart);
+        box.addEventListener('touchstart', dragStart, {passive: true});
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('touchmove', dragMove, {passive: true});
+        document.addEventListener('mouseup', dragEnd);
+        document.addEventListener('touchend', dragEnd);
+
+        function dragStart(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return;
+            isDragging = true;
+            const pos = e.type === 'touchstart' ? e.touches[0] : e;
+            startX = pos.clientX; startY = pos.clientY;
+            const rect = wrapper.getBoundingClientRect();
+            initialX = rect.left; initialY = rect.top;
+            wrapper.style.left = initialX + 'px';
+            wrapper.style.top = initialY + 'px';
+        }
+
+        function dragMove(e) {
+            if (!isDragging) return;
+            const pos = e.type === 'touchmove' ? e.touches[0] : e;
+            wrapper.style.left = (initialX + (pos.clientX - startX)) + 'px';
+            wrapper.style.top = (initialY + (pos.clientY - startY)) + 'px';
+        }
+
+        function dragEnd() { isDragging = false; }
+    </script>
+</body>
+</html>
